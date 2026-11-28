@@ -115,7 +115,9 @@ async def test_async_update_data_raises_not_ready_for_communication_error(
     savs_config_entry: MockConfigEntry,
 ) -> None:
     """Test communication errors are raised as config entry not ready."""
-    client = FakeClient(side_effect=SavsApiClientCommunicationError("Connection failed"))
+    client = FakeClient(
+        side_effect=SavsApiClientCommunicationError("Connection failed")
+    )
     coordinator = coordinator_for_entry(hass, savs_config_entry, client)
 
     with pytest.raises(ConfigEntryNotReady):

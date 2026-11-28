@@ -10,7 +10,7 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.loader import async_get_loaded_integration
-from slugify import slugify
+from homeassistant.util import slugify
 
 from .api import (
     SavsApiClient,
@@ -45,7 +45,9 @@ class SavsFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                         password=user_input[CONF_PASSWORD],
                     )
 
-                    await self.async_set_unique_id(unique_id=slugify(email))
+                    await self.async_set_unique_id(
+                        unique_id=slugify(email, separator="-")
+                    )
                     self._abort_if_unique_id_configured()
 
                     return self.async_create_entry(
