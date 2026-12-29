@@ -39,7 +39,7 @@ class SavsEntity(CoordinatorEntity[SavsDataUpdateCoordinator]):
             manufacturer="SAVS",
             model=device_data.get("model", "Unknown"),
             suggested_area=device_data.get("room_name"),
-            via_device=(DOMAIN, device_data.get("parent_device_id"))
+            via_device_id=(DOMAIN, device_data.get("parent_device_id"))
             if device_data.get("parent_device_id")
             else None,
         )
