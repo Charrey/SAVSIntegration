@@ -12,7 +12,7 @@ from typing import Any, NoReturn
 
 import aiohttp
 
-from .const import LOGGER
+from .const import APP_PROFILES, DEFAULT_ACCOUNT_TYPE, LOGGER
 
 
 class SavsApiClientError(Exception):
@@ -47,12 +47,16 @@ class SavsApiClient:
         password: str,
         session: aiohttp.ClientSession,
         access_token: str | None = None,
+        account_type: str = DEFAULT_ACCOUNT_TYPE,
     ) -> None:
         """SAVS API Client."""
         self._email = email
         self._password = password
         self._session = session
         self._access_token = access_token
+        self._app_profile = APP_PROFILES.get(
+            account_type, APP_PROFILES[DEFAULT_ACCOUNT_TYPE]
+        )
         self._username_cache: str | None = None
 
     async def test_credentials(self) -> str:
@@ -96,7 +100,7 @@ class SavsApiClient:
             "accept": "application/json",
             "accept-encoding": "gzip",
             "accept-language": "nl_NL",
-            "apponshelves": "NL_OEM",
+            "apponshelves": self._app_profile["apponshelves"],
             "apptype": "0",
             "clienttype": "12",
             "content-type": "application/json",
@@ -105,7 +109,7 @@ class SavsApiClient:
             "timestamp": timestamp,
             "user-agent": "Dart/3.8 (dart:io)",
             "version": "v12",
-            "wisualarmappid": "13",
+            "wisualarmappid": self._app_profile["wisualarmappid"],
         }
 
     def _validate_response(self, response: dict[str, Any]) -> None:
@@ -131,7 +135,7 @@ class SavsApiClient:
         try:
             data = {
                 "retrieveFieldList": ["email"],
-                "wisualarmAppIdList": ["13"],
+                "wisualarmAppIdList": [self._app_profile["wisualarmAppId"]],
                 "param": param,
             }
 

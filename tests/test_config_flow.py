@@ -17,7 +17,12 @@ from custom_components.savs.api import (
     SavsApiClientCommunicationError,
     SavsApiClientError,
 )
-from custom_components.savs.const import DOMAIN
+from custom_components.savs.const import (
+    ACCOUNT_TYPE_SAVS,
+    ACCOUNT_TYPE_WISUALARM,
+    CONF_ACCOUNT_TYPE,
+    DOMAIN,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -60,8 +65,43 @@ async def test_form_creates_entry(
     assert result["title"] == "user@example.com"
     assert result["data"][CONF_EMAIL] == "user@example.com"
     assert result["data"][CONF_PASSWORD] == "secret-password"
+    assert result["data"][CONF_ACCOUNT_TYPE] == ACCOUNT_TYPE_SAVS
     assert result["data"][CONF_TOKEN] == "test-access-token"
     assert test_credentials.await_count == 1
+    assert mock_setup_entry.await_count == 1
+    assert mock_integration is not None
+
+
+async def test_form_creates_entry_with_wisualarm_account_type(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    mock_integration: object,
+) -> None:
+    """Test selecting the WisuAlarm account type is stored and passed to the client."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": SOURCE_USER},
+    )
+
+    assert result["type"] is data_entry_flow.FlowResultType.FORM
+
+    with patch("custom_components.savs.config_flow.SavsApiClient") as mock_client_cls:
+        mock_client_cls.return_value.test_credentials = AsyncMock(
+            return_value="test-access-token"
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                CONF_ACCOUNT_TYPE: ACCOUNT_TYPE_WISUALARM,
+                CONF_EMAIL: "User@Example.com",
+                CONF_PASSWORD: "secret-password",
+            },
+        )
+
+    assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_ACCOUNT_TYPE] == ACCOUNT_TYPE_WISUALARM
+    assert mock_client_cls.call_args.kwargs["account_type"] == ACCOUNT_TYPE_WISUALARM
+    assert mock_client_cls.return_value.test_credentials.await_count == 1
     assert mock_setup_entry.await_count == 1
     assert mock_integration is not None
 
@@ -224,6 +264,53 @@ async def test_unknown_error(
     assert result["type"] is data_entry_flow.FlowResultType.FORM
     assert result["errors"] == {"base": "unknown"}
     assert mock_integration is not None
+
+
+async def test_options_flow_switches_account_type(
+    hass: HomeAssistant,
+    savs_config_entry: object,
+) -> None:
+    """Test an existing user can switch account type via the options flow."""
+    savs_config_entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(savs_config_entry.entry_id)
+
+    assert result["type"] is data_entry_flow.FlowResultType.FORM
+    assert result["step_id"] == "init"
+
+    schema_key = next(
+        key
+        for key in result["data_schema"].schema
+        if getattr(key, "schema", None) == CONF_ACCOUNT_TYPE
+    )
+    assert schema_key.default() == ACCOUNT_TYPE_SAVS
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_ACCOUNT_TYPE: ACCOUNT_TYPE_WISUALARM},
+    )
+
+    assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["data"] == {CONF_ACCOUNT_TYPE: ACCOUNT_TYPE_WISUALARM}
+    assert savs_config_entry.options[CONF_ACCOUNT_TYPE] == ACCOUNT_TYPE_WISUALARM
+
+
+async def test_options_flow_keeps_savs_when_resubmitted(
+    hass: HomeAssistant,
+    savs_config_entry: object,
+) -> None:
+    """Test the options flow preserves the configured account type."""
+    savs_config_entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(savs_config_entry.entry_id)
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_ACCOUNT_TYPE: ACCOUNT_TYPE_SAVS},
+    )
+
+    assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert savs_config_entry.options[CONF_ACCOUNT_TYPE] == ACCOUNT_TYPE_SAVS
 
 
 async def test_error_recovery(
