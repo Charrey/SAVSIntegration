@@ -4,8 +4,12 @@
             "user": {
                 "description": "Please setup your SAVS account, link your devices to it and then enter your credentials here. If you need help with the configuration have a look here: {documentation_url}",
                 "data": {
+                    "account_type": "Account type",
                     "email": "Email address",
                     "password": "Password"
+                },
+                "data_description": {
+                    "account_type": "The app your account was created with (SAVS, WisuAlarm or FireSAFE)."
                 }
             }
         },
@@ -17,6 +21,19 @@
         },
         "abort": {
             "already_configured": "This entry is already configured."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "SAVS account settings",
+                "data": {
+                    "account_type": "Account type"
+                },
+                "data_description": {
+                    "account_type": "The app your account was created with. Switching reloads the integration; if the stored session is no longer accepted, it signs in again automatically with your saved credentials."
+                }
+            }
         }
     }
 }

@@ -18,7 +18,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_loaded_integration
 
 from .api import SavsApiClient
-from .const import DOMAIN, LOGGER
+from .const import CONF_ACCOUNT_TYPE, DEFAULT_ACCOUNT_TYPE, DOMAIN, LOGGER
 from .coordinator import SavsDataUpdateCoordinator
 from .data import SavsData
 
@@ -67,6 +67,10 @@ async def async_setup_entry(
             password=entry.data[CONF_PASSWORD],
             session=async_get_clientsession(hass),
             access_token=entry.data.get(CONF_TOKEN),
+            account_type=entry.options.get(
+                CONF_ACCOUNT_TYPE,
+                entry.data.get(CONF_ACCOUNT_TYPE, DEFAULT_ACCOUNT_TYPE),
+            ),
         ),
         integration=async_get_loaded_integration(hass, entry.domain),
         coordinator=coordinator,
