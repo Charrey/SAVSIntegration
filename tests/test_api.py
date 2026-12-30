@@ -18,7 +18,10 @@ from custom_components.savs.api import (
     SavsApiClientCommunicationError,
     SavsApiClientError,
 )
-from custom_components.savs.const import ACCOUNT_TYPE_WISUALARM
+from custom_components.savs.const import (
+    ACCOUNT_TYPE_FIRESAFE,
+    ACCOUNT_TYPE_WISUALARM,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -196,10 +199,20 @@ async def test_get_user_list_targets_savs_app_by_default(
 
 
 @pytest.mark.asyncio
-async def test_test_credentials_targets_wisualarm_app(
+@pytest.mark.parametrize(
+    ("account_type", "app_id", "app_on_shelves"),
+    [
+        (ACCOUNT_TYPE_WISUALARM, "10", "Wisualarm_APP"),
+        (ACCOUNT_TYPE_FIRESAFE, "14", "JK_OEM"),
+    ],
+)
+async def test_test_credentials_targets_selected_app(
     load_fixture: Callable[[str], dict[str, Any]],
+    account_type: str,
+    app_id: str,
+    app_on_shelves: str,
 ) -> None:
-    """Test the wisualarm account type scopes every auth call to app ID 10."""
+    """Test the account type scopes every auth call to the selected app."""
     session = FakeSession(
         [
             response(200, load_fixture("user_list.json")),
@@ -211,19 +224,19 @@ async def test_test_credentials_targets_wisualarm_app(
         email="user@example.com",
         password="secret-password",
         session=session,
-        account_type=ACCOUNT_TYPE_WISUALARM,
+        account_type=account_type,
     )
 
     token = await client.test_credentials()
 
     assert token == EXPECTED_ACCESS_TOKEN
-    assert session.requests[0][3]["wisualarmAppIdList"] == ["10"]
+    assert session.requests[0][3]["wisualarmAppIdList"] == [app_id]
     headers = session.requests[0][2]
-    assert headers["wisualarmappid"] == "10"
-    assert headers["apponshelves"] == "Wisualarm_APP"
+    assert headers["wisualarmappid"] == app_id
+    assert headers["apponshelves"] == app_on_shelves
     login_headers = session.requests[2][2]
-    assert login_headers["wisualarmappid"] == "10"
-    assert login_headers["apponshelves"] == "Wisualarm_APP"
+    assert login_headers["wisualarmappid"] == app_id
+    assert login_headers["apponshelves"] == app_on_shelves
 
 
 @pytest.mark.asyncio
@@ -254,24 +267,34 @@ async def test_unknown_account_type_falls_back_to_savs(
 
 
 @pytest.mark.asyncio
-async def test_async_get_devices_targets_wisualarm_app(
+@pytest.mark.parametrize(
+    ("account_type", "app_id", "app_on_shelves"),
+    [
+        (ACCOUNT_TYPE_WISUALARM, "10", "Wisualarm_APP"),
+        (ACCOUNT_TYPE_FIRESAFE, "14", "JK_OEM"),
+    ],
+)
+async def test_async_get_devices_targets_selected_app(
     load_fixture: Callable[[str], dict[str, Any]],
+    account_type: str,
+    app_id: str,
+    app_on_shelves: str,
 ) -> None:
-    """Test device fetching uses the WisuAlarm app identity headers."""
+    """Test device fetching uses the selected app identity headers."""
     session = FakeSession([response(200, load_fixture("devices.json"))])
     client = SavsApiClient(
         email="user@example.com",
         password="secret-password",
         session=session,
         access_token="test-access-token",
-        account_type=ACCOUNT_TYPE_WISUALARM,
+        account_type=account_type,
     )
 
     await client.async_get_devices()
 
     headers = session.requests[0][2]
-    assert headers["wisualarmappid"] == "10"
-    assert headers["apponshelves"] == "Wisualarm_APP"
+    assert headers["wisualarmappid"] == app_id
+    assert headers["apponshelves"] == app_on_shelves
 
 
 @pytest.mark.asyncio

@@ -9,7 +9,7 @@
                     "password": "Password"
                 },
                 "data_description": {
-                    "account_type": "The app your account was created with. SAVS accounts must be registered via the SAVS app; choose WisuAlarm for accounts registered via the WisuAlarm app."
+                    "account_type": "The app your account was created with (SAVS, WisuAlarm or FireSAFE)."
                 }
             }
         },

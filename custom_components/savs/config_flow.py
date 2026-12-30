@@ -20,6 +20,7 @@ from .api import (
     SavsApiClientError,
 )
 from .const import (
+    ACCOUNT_TYPE_FIRESAFE,
     ACCOUNT_TYPE_SAVS,
     ACCOUNT_TYPE_WISUALARM,
     CONF_ACCOUNT_TYPE,
@@ -33,6 +34,7 @@ _ACCOUNT_TYPE_SELECTOR = selector.SelectSelector(
         options=[
             {"value": ACCOUNT_TYPE_SAVS, "label": "SAVS"},
             {"value": ACCOUNT_TYPE_WISUALARM, "label": "WisuAlarm"},
+            {"value": ACCOUNT_TYPE_FIRESAFE, "label": "FireSAFE"},
         ],
         mode=selector.SelectSelectorMode.DROPDOWN,
     )
