@@ -21,6 +21,19 @@ if TYPE_CHECKING:
 
 pytest_plugins = "pytest_homeassistant_custom_component"
 
+try:
+    import habluetooth.util
+except ModuleNotFoundError:  # pragma: no cover - habluetooth is optional here
+    pass
+else:
+    # habluetooth 10 renamed recover_adapter to recover_adapter_with_result, but
+    # pytest-homeassistant-custom-component 0.13.375 still patches the old name
+    # in its autouse bluetooth fixtures. Pre-define it so mock.patch succeeds.
+    if not hasattr(habluetooth.util, "recover_adapter"):
+        habluetooth.util.recover_adapter = (  # type: ignore[attr-defined]
+            habluetooth.util.recover_adapter_with_result
+        )
+
 FIXTURE_DIR = Path(__file__).parent / "fixtures"
 
 
