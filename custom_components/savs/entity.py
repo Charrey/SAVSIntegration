@@ -22,6 +22,7 @@ class SavsEntity(CoordinatorEntity[SavsDataUpdateCoordinator]):
         coordinator: SavsDataUpdateCoordinator,
         device_data: dict[str, Any],
         entity_type: str = "sensor",
+        via_device_id: str | None = None,
     ) -> None:
         """Initialize the entity."""
         super().__init__(coordinator)
@@ -39,9 +40,9 @@ class SavsEntity(CoordinatorEntity[SavsDataUpdateCoordinator]):
             manufacturer="SAVS",
             model=device_data.get("model", "Unknown"),
             suggested_area=device_data.get("room_name"),
-            via_device_id=(DOMAIN, device_data.get("parent_device_id"))
-            if device_data.get("parent_device_id")
-            else None,
+            # via_device_id takes the device registry ID of an already
+            # registered parent device, not a (domain, identifier) tuple.
+            **({"via_device_id": via_device_id} if via_device_id else {}),
         )
 
         self._attr_extra_state_attributes = {
