@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntityDescription
+from homeassistant.helpers import device_registry as dr
 
 from custom_components.savs.const import DOMAIN
 from custom_components.savs.sensor import SavsSensor, async_setup_entry
@@ -112,7 +113,7 @@ async def test_async_setup_entry_creates_expected_sensors(
     load_fixture: Callable[[str], dict[str, Any]],
 ) -> None:
     """Test that sensor setup creates property, fire, and connectivity sensors."""
-    del hass
+    savs_config_entry.add_to_hass(hass)
     page_data = load_fixture("devices.json")["data"]["pageData"]
     coordinator = FakeCoordinator(
         savs_config_entry,
@@ -121,7 +122,7 @@ async def test_async_setup_entry_creates_expected_sensors(
     savs_config_entry.runtime_data = Mock(coordinator=coordinator)
 
     await async_setup_entry(
-        hass=Mock(),
+        hass=hass,
         entry=cast("Any", savs_config_entry),
         async_add_entities=add_entities,
     )
@@ -152,6 +153,39 @@ async def test_async_setup_entry_creates_expected_sensors(
         GATEWAY_ID,
         *SUB_DEVICE_IDS,
     }
+
+
+async def test_async_setup_entry_links_sub_devices_to_gateway(
+    hass: HomeAssistant,
+    savs_config_entry: MockConfigEntry,
+    load_fixture: Callable[[str], dict[str, Any]],
+) -> None:
+    """Test sub-device entities reference the gateway's device registry ID."""
+    savs_config_entry.add_to_hass(hass)
+    page_data = load_fixture("devices.json")["data"]["pageData"]
+    coordinator = FakeCoordinator(
+        savs_config_entry,
+        {"devices": coordinator_devices(page_data)},
+    )
+    savs_config_entry.runtime_data = Mock(coordinator=coordinator)
+
+    await async_setup_entry(
+        hass=hass,
+        entry=cast("Any", savs_config_entry),
+        async_add_entities=add_entities,
+    )
+
+    device_registry = dr.async_get(hass)
+    gateway = device_registry.async_get_device_by_identifier(
+        (DOMAIN, GATEWAY_ID), savs_config_entry.entry_id
+    )
+    assert gateway is not None
+
+    for entity in added_entities:
+        if device_id_for(entity) in SUB_DEVICE_IDS:
+            assert entity.device_info["via_device_id"] == gateway.id
+        else:
+            assert entity.device_info.get("via_device_id") is None
 
 
 def test_sensor_value_mapping_for_representative_device(
