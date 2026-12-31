@@ -13,8 +13,9 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import PERCENTAGE
 from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
 
-from .const import LOGGER
+from .const import DOMAIN, LOGGER
 from .entity import SavsEntity
 
 if TYPE_CHECKING:
@@ -55,7 +56,7 @@ FIRE_DETECTED_DESCRIPTION = SensorEntityDescription(
 
 # noinspection PyUnusedLocal
 async def async_setup_entry(
-    hass: HomeAssistant,  # noqa: ARG001
+    hass: HomeAssistant,
     entry: SavsConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
@@ -74,11 +75,28 @@ async def async_setup_entry(
         len(all_devices),
     )
 
+    # Register gateway devices up front so sub-device entities can link to
+    # them via their device registry ID, even on the very first run where no
+    # entities have been added yet.
+    device_registry = dr.async_get(hass)
+    via_device_ids: dict[str, str] = {}
+    for gateway in (device for device in all_devices if device.get("is_gateway")):
+        gateway_entry = device_registry.async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, gateway["device_id"])},
+            manufacturer="SAVS",
+            name=gateway["name"],
+            model=gateway.get("model", "Unknown"),
+            suggested_area=gateway.get("room_name"),
+        )
+        via_device_ids[gateway["device_id"]] = gateway_entry.id
+
     entities = [
         SavsSensor(
             coordinator=coordinator,
             device_data=device,
             description=description,
+            via_device_id=via_device_ids.get(device.get("parent_device_id")),
         )
         for device in smoke_detector_devices
         for description in PROPERTY_SENSOR_DESCRIPTIONS
@@ -88,6 +106,7 @@ async def async_setup_entry(
             coordinator=coordinator,
             device_data=device,
             description=FIRE_DETECTED_DESCRIPTION,
+            via_device_id=via_device_ids.get(device.get("parent_device_id")),
         )
         for device in smoke_detector_devices
     )
@@ -96,6 +115,7 @@ async def async_setup_entry(
             coordinator=coordinator,
             device_data=device,
             description=CONNECTIVITY_DESCRIPTION,
+            via_device_id=via_device_ids.get(device.get("parent_device_id")),
         )
         for device in all_devices
     )
@@ -111,10 +131,11 @@ class SavsSensor(SavsEntity, SensorEntity):
         coordinator: SavsDataUpdateCoordinator,
         device_data: dict[str, Any],
         description: SensorEntityDescription,
+        via_device_id: str | None = None,
     ) -> None:
         """Initialize the sensor."""
         # Call super().__init__() FIRST before setting attributes (best practice)
-        super().__init__(coordinator, device_data)
+        super().__init__(coordinator, device_data, via_device_id=via_device_id)
 
         self.entity_description = description
 
